@@ -1,0 +1,28 @@
+{
+  "name": "prueba",
+  "version": "1.0.0",
+  "description": "aprendiendo node js",
+  "main": "index.js",
+  "scripts": {
+    "test": "https://github.com/dashboard"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dashboard"
+  },
+  "keywords": [
+    "yilson",
+    "alexis",
+    "malambo",
+    "madrigal"
+  ],
+  "author": "yilson",
+  "license": "ISC",
+  "dependencies": {
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.1",
+    "standard": "^17.1.2"
+  }
+}
