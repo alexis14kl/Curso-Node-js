@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Colombia",
+    "code": "CO",
+    "capital": "Bogotá",
+    "population": 50882884,
+    "continent": "South America"
+  },
+  {
+    "name": "United States",
+    "code": "US",
+    "capital": "Washington D.C.",
+    "population": 331893745,
+    "continent": "North America"
+  },
+  {
+    "name": "Germany",
+    "code": "DE",
+    "capital": "Berlin",
+    "population": 83149300,
+    "continent": "Europe"
+  },
+  {
+    "name": "Japan",
+    "code": "JP",
+    "capital": "Tokyo",
+    "population": 125960000,
+    "continent": "Asia"
+  },
+  {
+    "name": "Australia",
+    "code": "AU",
+    "capital": "Canberra",
+    "population": 25687041,
+    "continent": "Oceania"
+  },
+  {
+    "name": "South Africa",
+    "code": "ZA",
+    "capital": "Pretoria",
+    "population": 59308690,
+    "continent": "Africa"
+  }
+]
