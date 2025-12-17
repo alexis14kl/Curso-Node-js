@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuarios - Mi App</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <div class="nav__logo">Mi App</div>
+      <ul class="nav__menu">
+        <li><a href="/views/index.html">Inicio</a></li>
+        <li><a href="/views/usuarios.html">Usuarios</a></li>
+        <li>
+          <span id="usuario-nav" style="color: var(--color-gray-500); margin-right: var(--spacing-sm);"></span>
+          <button id="btn-logout" class="btn btn--outline">Salir</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="container">
+      <div class="card">
+        <div class="card__header" style="display: flex; justify-content: space-between; align-items: center;">
+          <h1 class="card__title">Usuarios</h1>
+          <button class="btn btn--primary" onclick="abrirModalNuevo()">
+            + Nuevo Usuario
+          </button>
+        </div>
+
+        <div id="loading" class="loading">
+          <div class="spinner"></div>
+        </div>
+
+        <div class="table-container">
+          <table class="table" id="tabla-usuarios">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Creado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <p id="sin-datos" class="text-center hidden" style="padding: var(--spacing-xl); color: var(--color-gray-500);">
+          No hay usuarios registrados
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Crear/Editar -->
+  <div class="modal" id="modal-usuario">
+    <div class="modal__content">
+      <div class="modal__header">
+        <h2 id="modal-titulo">Nuevo Usuario</h2>
+        <button class="modal__close" onclick="cerrarModal()">&times;</button>
+      </div>
+
+      <form id="form-usuario">
+        <input type="hidden" id="usuario-id">
+
+        <div class="form-group">
+          <label class="form-label" for="nombre">Nombre</label>
+          <input type="text" id="nombre" class="form-input" required placeholder="Nombre completo">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="correo">Correo</label>
+          <input type="email" id="correo" class="form-input" required placeholder="correo@ejemplo.com">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="clave">Contraseña</label>
+          <input type="password" id="clave" class="form-input" placeholder="********">
+          <small id="clave-hint" style="color: var(--color-gray-500);">Mínimo 4 caracteres</small>
+        </div>
+
+        <div style="display: flex; gap: var(--spacing-md); justify-content: flex-end;">
+          <button type="button" class="btn btn--secondary" onclick="cerrarModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn--primary">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>&copy; 2024 Mi App - Proyecto de Pruebas Node.js</p>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+
+    // Verificar autenticación
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/views/login.html';
+    }
+
+    // Estado
+    let usuarios = [];
+    let editando = null;
+
+    // Elementos DOM
+    const tabla = document.querySelector('#tabla-usuarios tbody');
+    const loadingEl = document.getElementById('loading');
+    const sinDatos = document.getElementById('sin-datos');
+    const form = document.getElementById('form-usuario');
+
+    // Headers con token
+    const getHeaders = () => ({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    });
+
+    // Toast
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast--${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Verificar si el token expiró
+    function verificarAuth(response) {
+      if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('usuario');
+        window.location.href = '/views/login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Mostrar nombre de usuario en nav
+    const usuarioStr = localStorage.getItem('usuario');
+    if (usuarioStr) {
+      const usuario = JSON.parse(usuarioStr);
+      document.getElementById('usuario-nav').textContent = usuario.nombre || '';
+    }
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/views/login.html';
+    });
+
+    // Cargar usuarios
+    async function cargarUsuarios() {
+      loadingEl.classList.remove('hidden');
+      sinDatos.classList.add('hidden');
+      tabla.innerHTML = '';
+
+      try {
+        const response = await fetch(`${API_URL}/api/usuarios`, {
+          headers: getHeaders()
+        });
+
+        if (!verificarAuth(response)) return;
+
+        usuarios = await response.json();
+        renderTabla();
+      } catch (error) {
+        showToast('Error al cargar usuarios: ' + error.message, 'error');
+      } finally {
+        loadingEl.classList.add('hidden');
+      }
+    }
+
+    // Renderizar tabla
+    function renderTabla() {
+      if (usuarios.length === 0) {
+        sinDatos.classList.remove('hidden');
+        return;
+      }
+
+      tabla.innerHTML = usuarios.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.nombre}</td>
+          <td>${u.correo}</td>
+          <td>${formatDate(u.createdAt)}</td>
+          <td>
+            <button class="btn btn--secondary" onclick="editar(${u.id})">Editar</button>
+            <button class="btn btn--danger" onclick="eliminar(${u.id})">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Formatear fecha
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('es-ES');
+    }
+
+    // Abrir modal
+    function abrirModal() {
+      document.getElementById('modal-usuario').classList.add('active');
+    }
+
+    // Cerrar modal
+    function cerrarModal() {
+      document.getElementById('modal-usuario').classList.remove('active');
+      editando = null;
+      form.reset();
+      document.getElementById('modal-titulo').textContent = 'Nuevo Usuario';
+      document.getElementById('clave-hint').textContent = 'Mínimo 4 caracteres';
+    }
+
+    // Abrir modal para nuevo
+    function abrirModalNuevo() {
+      editando = null;
+      document.getElementById('modal-titulo').textContent = 'Nuevo Usuario';
+      document.getElementById('usuario-id').value = '';
+      document.getElementById('clave').required = true;
+      document.getElementById('clave-hint').textContent = 'Mínimo 4 caracteres';
+      form.reset();
+      abrirModal();
+    }
+
+    // Abrir modal para editar
+    function editar(id) {
+      const usuario = usuarios.find(u => u.id === id);
+      if (!usuario) return;
+
+      editando = id;
+      document.getElementById('modal-titulo').textContent = 'Editar Usuario';
+      document.getElementById('usuario-id').value = id;
+      document.getElementById('nombre').value = usuario.nombre;
+      document.getElementById('correo').value = usuario.correo;
+      document.getElementById('clave').value = '';
+      document.getElementById('clave').required = false;
+      document.getElementById('clave-hint').textContent = 'Dejar vacío para no cambiar';
+
+      abrirModal();
+    }
+
+    // Eliminar usuario
+    async function eliminar(id) {
+      if (!confirm('¿Estás seguro de eliminar este usuario?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/api/usuarios/${id}`, {
+          method: 'DELETE',
+          headers: getHeaders()
+        });
+
+        if (!verificarAuth(response)) return;
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Error al eliminar');
+        }
+
+        showToast('Usuario eliminado', 'success');
+        cargarUsuarios();
+      } catch (error) {
+        showToast('Error al eliminar: ' + error.message, 'error');
+      }
+    }
+
+    // Guardar (crear o actualizar)
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const datos = {
+        nombre: document.getElementById('nombre').value.trim(),
+        correo: document.getElementById('correo').value.trim(),
+      };
+
+      const clave = document.getElementById('clave').value;
+      if (clave) {
+        if (clave.length < 4) {
+          showToast('La clave debe tener al menos 4 caracteres', 'error');
+          return;
+        }
+        datos.clave = clave;
+      }
+
+      try {
+        let response;
+
+        if (editando) {
+          response = await fetch(`${API_URL}/api/usuarios/${editando}`, {
+            method: 'PUT',
+            headers: getHeaders(),
+            body: JSON.stringify(datos)
+          });
+        } else {
+          if (!clave) {
+            showToast('La clave es requerida para nuevos usuarios', 'error');
+            return;
+          }
+          response = await fetch(`${API_URL}/api/usuarios`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(datos)
+          });
+        }
+
+        if (!verificarAuth(response)) return;
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Error al guardar');
+        }
+
+        showToast(editando ? 'Usuario actualizado' : 'Usuario creado', 'success');
+        cerrarModal();
+        cargarUsuarios();
+
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    });
+
+    // Cerrar modal al hacer click fuera
+    document.getElementById('modal-usuario').addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal')) {
+        cerrarModal();
+      }
+    });
+
+    // Inicializar
+    cargarUsuarios();
+  </script>
+</body>
+</html>

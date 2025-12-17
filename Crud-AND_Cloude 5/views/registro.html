@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro - Mi App</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    .registro-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--color-success) 0%, #16a34a 100%);
+    }
+    .registro-card {
+      width: 100%;
+      max-width: 450px;
+      margin: var(--spacing-md);
+    }
+    .link-login {
+      color: var(--color-primary);
+      text-decoration: none;
+    }
+    .link-login:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="registro-page">
+  <div class="card registro-card">
+    <div class="card__header">
+      <h1 class="card__title text-center">Crear Cuenta</h1>
+    </div>
+
+    <form id="registro-form">
+      <div class="form-group">
+        <label class="form-label" for="nombre">Nombre completo</label>
+        <input type="text" id="nombre" class="form-input" placeholder="Tu nombre" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="correo">Correo electrónico</label>
+        <input type="email" id="correo" class="form-input" placeholder="tu@email.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="clave">Contraseña</label>
+        <input type="password" id="clave" class="form-input" placeholder="Mínimo 4 caracteres" required minlength="4">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirmar-clave">Confirmar contraseña</label>
+        <input type="password" id="confirmar-clave" class="form-input" placeholder="Repite tu contraseña" required>
+      </div>
+
+      <div id="mensaje" class="alert hidden"></div>
+
+      <button type="submit" class="btn btn--success" style="width: 100%;" id="btn-submit">
+        Registrarse
+      </button>
+
+      <p class="text-center mt-2" style="color: var(--color-gray-600);">
+        ¿Ya tienes cuenta? <a href="/views/login.html" class="link-login">Inicia sesión</a>
+      </p>
+    </form>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+
+    document.getElementById('registro-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const nombre = document.getElementById('nombre').value.trim();
+      const correo = document.getElementById('correo').value.trim();
+      const clave = document.getElementById('clave').value;
+      const confirmarClave = document.getElementById('confirmar-clave').value;
+      const mensajeDiv = document.getElementById('mensaje');
+      const btnSubmit = document.getElementById('btn-submit');
+
+      // Limpiar mensaje
+      mensajeDiv.classList.add('hidden');
+      mensajeDiv.classList.remove('alert--success', 'alert--error');
+
+      // Validar contraseñas
+      if (clave !== confirmarClave) {
+        mensajeDiv.textContent = 'Las contraseñas no coinciden';
+        mensajeDiv.classList.remove('hidden');
+        mensajeDiv.classList.add('alert--error');
+        return;
+      }
+
+      // Deshabilitar botón
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Registrando...';
+
+      try {
+        const response = await fetch(`${API_URL}/auth/registro`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombre, correo, clave })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Error al registrar');
+        }
+
+        // Éxito
+        mensajeDiv.textContent = '¡Registro exitoso! Redirigiendo al login...';
+        mensajeDiv.classList.remove('hidden');
+        mensajeDiv.classList.add('alert--success');
+
+        // Redirigir al login después de 2 segundos
+        setTimeout(() => {
+          window.location.href = '/views/login.html';
+        }, 2000);
+
+      } catch (error) {
+        mensajeDiv.textContent = error.message;
+        mensajeDiv.classList.remove('hidden');
+        mensajeDiv.classList.add('alert--error');
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Registrarse';
+      }
+    });
+  </script>
+</body>
+</html>

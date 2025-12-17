@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Mi App</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <div class="nav__logo">Mi App</div>
+      <ul class="nav__menu">
+        <li><a href="/views/index.html">Inicio</a></li>
+        <li><a href="/views/usuarios.html">Usuarios</a></li>
+        <li>
+          <span id="usuario-nav" style="color: var(--color-gray-500); margin-right: var(--spacing-sm);"></span>
+          <button id="btn-logout" class="btn btn--outline">Salir</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="container">
+      <h1 class="mb-2">Dashboard</h1>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing-lg);">
+        <div class="card">
+          <div class="card__header">
+            <h3 class="card__title">Usuarios</h3>
+          </div>
+          <p id="total-usuarios" style="font-size: var(--font-size-3xl); font-weight: bold; color: var(--color-primary);">-</p>
+          <p style="color: var(--color-gray-500);">Total registrados</p>
+          <a href="/views/usuarios.html" class="btn btn--primary mt-2">Ver todos</a>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <h3 class="card__title">API Status</h3>
+          </div>
+          <p id="api-status" style="font-size: var(--font-size-xl); font-weight: bold; color: var(--color-success);">Verificando...</p>
+          <p style="color: var(--color-gray-500);">localhost:1234</p>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <h3 class="card__title">Sesión Activa</h3>
+          </div>
+          <p id="current-user" style="font-size: var(--font-size-lg);">-</p>
+          <p id="current-email" style="color: var(--color-gray-500);">-</p>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <div class="card__header">
+          <h3 class="card__title">Acciones Rápidas</h3>
+        </div>
+        <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap;">
+          <a href="/views/usuarios.html" class="btn btn--primary">Gestionar Usuarios</a>
+          <a href="/views/registro.html" class="btn btn--success">Nuevo Usuario</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2024 Mi App - Proyecto de Pruebas Node.js</p>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+
+    // Verificar autenticación
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/views/login.html';
+    }
+
+    // Obtener datos del usuario del localStorage o del token
+    function getUsuario() {
+      const usuarioStr = localStorage.getItem('usuario');
+      if (usuarioStr) {
+        return JSON.parse(usuarioStr);
+      }
+      // Decodificar token si no hay datos guardados
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload;
+      } catch {
+        return null;
+      }
+    }
+
+    // Mostrar toast
+    function showToast(message, type = 'error') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast--${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/views/login.html';
+    });
+
+    // Cargar datos del usuario
+    const usuario = getUsuario();
+    if (usuario) {
+      document.getElementById('current-user').textContent = usuario.nombre || 'Usuario';
+      document.getElementById('current-email').textContent = usuario.correo || '';
+      document.getElementById('usuario-nav').textContent = usuario.nombre || '';
+    }
+
+    // Cargar estadísticas
+    async function cargarStats() {
+      try {
+        const response = await fetch(`${API_URL}/api/usuarios`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          // Token inválido o expirado
+          localStorage.removeItem('token');
+          localStorage.removeItem('usuario');
+          window.location.href = '/views/login.html';
+          return;
+        }
+
+        const usuarios = await response.json();
+        document.getElementById('total-usuarios').textContent = usuarios.length || 0;
+        document.getElementById('api-status').textContent = 'Conectado';
+        document.getElementById('api-status').style.color = 'var(--color-success)';
+
+      } catch (error) {
+        document.getElementById('api-status').textContent = 'Desconectado';
+        document.getElementById('api-status').style.color = 'var(--color-danger)';
+        showToast('Error al conectar con la API');
+      }
+    }
+
+    cargarStats();
+  </script>
+</body>
+</html>
