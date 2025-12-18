@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Mi App</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      margin: var(--spacing-md);
+    }
+    .link-registro {
+      color: var(--color-primary);
+      text-decoration: none;
+    }
+    .link-registro:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="login-page">
+  <div class="card login-card">
+    <div class="card__header">
+      <h1 class="card__title text-center">Iniciar Sesión</h1>
+    </div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="correo">Correo</label>
+        <input type="email" id="correo" class="form-input" placeholder="tu@email.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="clave">Contraseña</label>
+        <input type="password" id="clave" class="form-input" placeholder="Tu contraseña" required>
+      </div>
+
+      <div id="mensaje" class="alert alert--error hidden"></div>
+
+      <button type="submit" class="btn btn--primary" style="width: 100%;" id="btn-submit">
+        Ingresar
+      </button>
+
+      <p class="text-center mt-2" style="color: var(--color-gray-600);">
+        ¿No tienes cuenta? <a href="/views/registro.html" class="link-registro">Regístrate</a>
+      </p>
+    </form>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+
+    // Si ya hay token, redirigir al dashboard
+    if (localStorage.getItem('token')) {
+      window.location.href = '/views/index.html';
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const correo = document.getElementById('correo').value.trim();
+      const clave = document.getElementById('clave').value;
+      const mensajeDiv = document.getElementById('mensaje');
+      const btnSubmit = document.getElementById('btn-submit');
+
+      // Limpiar mensaje
+      mensajeDiv.classList.add('hidden');
+
+      // Deshabilitar botón
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Ingresando...';
+
+      try {
+        const response = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ correo, clave })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Error al iniciar sesión');
+        }
+
+        // Guardar token en localStorage
+        localStorage.setItem('token', data.token);
+
+        // Guardar datos del usuario (opcional)
+        if (data.usuario) {
+          localStorage.setItem('usuario', JSON.stringify(data.usuario));
+        }
+
+        // Redirigir al dashboard
+        window.location.href = '/views/index.html';
+
+      } catch (error) {
+        mensajeDiv.textContent = error.message;
+        mensajeDiv.classList.remove('hidden');
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Ingresar';
+      }
+    });
+  </script>
+</body>
+</html>
