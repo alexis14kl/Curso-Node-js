@@ -1,0 +1,36 @@
+taskkill /F /IM chrome.exe
+
+iniciar google en el modo de desarrollo
+ "C:\Users\NOYECODE\AppData\Local\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="%TEMP%\chrome-profile-stable"
+
+ver debug
+http://localhost:9222/json
+
+DAR PERMISOS DESDE LA SHELL AL PUERTO 
+New-NetFirewallRule -DisplayName "Chrome Debug WSL" -Direction Inbound -LocalPort 9222 -Protocol TCP -Action Allow
+
+desde la cmd o shell escribir
+netsh interface portproxy add v4tov4 listenport=9222 listenaddress=0.0.0.0 connectport=9222 connectaddress=127.0.0.1
+
+verificar la conexion
+netstat -an | findstr 9222
+
+o usar 
+ "C:\Users\NOYECODE\AppData\Local\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="%TEMP%\chrome-profile-stable" --remote-allow-origins=*
+
+ --remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="%TEMP%\chrome-profile-stable"  
+
+
+verificar el websocket
+npx -y chrome-devtools-mcp@latest --browserUrl http://localhost:9222
+/home/ubuntu/.claude.json:
+
+
+"C:\Users\NOYECODE\AppData\Local\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --remote-allow-origins=* 
+  --user-data-dir="%TEMP%\chrome-profile-stable" 
+
+npx -y chrome-devtools-mcp@latest --browserUrl http://localhost:9222
+
+cambiar clave a mysql   -- clave a mysql
+   ALTER USER 'root'@'localhost' IDENTIFIED BY '';
+
