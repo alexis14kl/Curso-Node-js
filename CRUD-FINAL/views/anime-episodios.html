@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Episodios - Anime</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    .anime-header {
+      display: flex;
+      gap: var(--spacing-xl);
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .anime-header__image {
+      width: 200px;
+      height: 280px;
+      object-fit: cover;
+      border-radius: var(--border-radius-lg);
+      box-shadow: var(--shadow-lg);
+      flex-shrink: 0;
+    }
+
+    .anime-header__info {
+      flex: 1;
+    }
+
+    .anime-header__title {
+      font-size: var(--font-size-2xl);
+      margin-bottom: var(--spacing-md);
+      color: var(--color-gray-800);
+    }
+
+    .anime-header__sinopsis {
+      color: var(--color-gray-600);
+      line-height: 1.7;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .episodios-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: var(--spacing-md);
+      margin-top: var(--spacing-lg);
+    }
+
+    .episodio-btn {
+      padding: var(--spacing-md);
+      background: var(--color-white);
+      border: 2px solid var(--color-gray-200);
+      border-radius: var(--border-radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .episodio-btn:hover {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+      color: white;
+      transform: scale(1.05);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-lg);
+      color: var(--color-gray-600);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .back-btn:hover {
+      color: var(--color-primary);
+    }
+
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .episodios-section {
+      margin-top: var(--spacing-xl);
+    }
+
+    .episodios-count {
+      color: var(--color-gray-500);
+      font-size: var(--font-size-sm);
+      margin-left: var(--spacing-sm);
+    }
+
+    @media (max-width: 768px) {
+      .anime-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .anime-header__image {
+        width: 150px;
+        height: 210px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <div class="nav__logo">Mi App</div>
+      <ul class="nav__menu">
+        <li><a href="/views/index.html">Inicio</a></li>
+        <li><a href="/views/usuarios.html">Usuarios</a></li>
+        <li><a href="/views/anime.html" style="color: var(--color-primary);">Anime</a></li>
+        <li>
+          <span id="usuario-nav" style="color: var(--color-gray-500); margin-right: var(--spacing-sm);"></span>
+          <button id="btn-logout" class="btn btn--outline">Salir</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="container">
+      <a href="/views/anime.html" class="back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Volver al catálogo
+      </a>
+
+      <div class="card">
+        <div id="anime-info">
+          <div class="loading">
+            <div class="spinner"></div>
+          </div>
+        </div>
+
+        <div id="episodios-section" class="episodios-section hidden">
+          <h2>Episodios <span id="episodios-count" class="episodios-count"></span></h2>
+          <div id="episodios-container" class="episodios-grid"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2024 Mi App - Proyecto de Pruebas Node.js</p>
+  </footer>
+
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+
+    // Verificar autenticación
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/views/login.html';
+    }
+
+    // Mostrar usuario en nav
+    const usuarioStr = localStorage.getItem('usuario');
+    if (usuarioStr) {
+      const usuario = JSON.parse(usuarioStr);
+      document.getElementById('usuario-nav').textContent = usuario.nombre || '';
+    }
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/views/login.html';
+    });
+
+    // Toast
+    function showToast(message, type = 'error') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast--${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Obtener slug de la URL
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('slug');
+
+    if (!slug) {
+      window.location.href = '/views/anime.html';
+    }
+
+    // Cargar información del anime
+    async function cargarAnime() {
+      const infoContainer = document.getElementById('anime-info');
+      const episodiosSection = document.getElementById('episodios-section');
+      const episodiosContainer = document.getElementById('episodios-container');
+      const episodiosCount = document.getElementById('episodios-count');
+
+      try {
+        const response = await fetch(`${API_URL}/jkanime/anime/${slug}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!response.ok) throw new Error('Error al cargar anime');
+
+        const anime = await response.json();
+
+        // Actualizar título de la página
+        document.title = `${anime.titulo} - Episodios`;
+
+        // Renderizar info del anime
+        infoContainer.innerHTML = `
+          <div class="anime-header">
+            <img class="anime-header__image"
+                 src="${anime.imagen || 'https://via.placeholder.com/200x280?text=Sin+imagen'}"
+                 alt="${anime.titulo}"
+                 onerror="this.src='https://via.placeholder.com/200x280?text=Sin+imagen'">
+            <div class="anime-header__info">
+              <h1 class="anime-header__title">${anime.titulo}</h1>
+              ${anime.sinopsis ? `<p class="anime-header__sinopsis">${anime.sinopsis}</p>` : ''}
+              <p style="margin-top: var(--spacing-md); color: var(--color-gray-500);">
+                <strong>${anime.episodios.length}</strong> episodio${anime.episodios.length !== 1 ? 's' : ''} disponible${anime.episodios.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+        `;
+
+        // Renderizar episodios
+        if (anime.episodios.length > 0) {
+          episodiosCount.textContent = `(${anime.episodios.length})`;
+          episodiosContainer.innerHTML = anime.episodios.map(ep => `
+            <button class="episodio-btn" onclick="verEpisodio(${ep})">
+              Ep. ${ep}
+            </button>
+          `).join('');
+          episodiosSection.classList.remove('hidden');
+        } else {
+          episodiosSection.innerHTML = `
+            <div class="alert alert--error">
+              No se encontraron episodios disponibles
+            </div>
+          `;
+          episodiosSection.classList.remove('hidden');
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        infoContainer.innerHTML = `
+          <div class="alert alert--error">
+            Error al cargar la información del anime.
+            <button onclick="cargarAnime()" class="btn btn--danger mt-1">Reintentar</button>
+          </div>
+        `;
+      }
+    }
+
+    // Ver episodio (ir al reproductor)
+    function verEpisodio(numero) {
+      window.location.href = `/views/anime-player.html?slug=${slug}&ep=${numero}`;
+    }
+
+    // Cargar al iniciar
+    cargarAnime();
+  </script>
+</body>
+</html>

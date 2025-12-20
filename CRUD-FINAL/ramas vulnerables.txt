@@ -1,0 +1,54 @@
+Actividades
+Para otras actividades:
+
+  | Actividad | URL                                                                                         |
+  |-----------|---------------------------------------------------------------------------------------------|
+  | INM       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/INM |
+  | VEH       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/VEH |
+  | AVI       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/AVI |
+  | TPP       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/TPP |
+  | TSC       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/TSC |
+  | MPC       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/MPC |
+  | ARI       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/ARI |
+  | BLI       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/BLI |
+  | SPR       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/SPR |
+  | MJR       | http://localhost/KYC/kyc-vulnerables-new/admin/actividades_vulnerables/Layout/uploads/1/MJR |
+
+
+
+
+
+
+ URLs para Probar Edición de Clientes
+
+  Persona Física:
+
+  http://localhost/KYC/kyc-vulnerables-new/admin/customers/update/8
+  http://localhost/KYC/kyc-vulnerables-new/admin/customers/update/9
+
+  Persona Moral:
+
+  http://localhost/KYC/kyc-vulnerables-new/admin/customers/update/10
+  http://localhost/KYC/kyc-vulnerables-new/admin/customers/update/11
+
+  ---
+  Datos de los clientes encontrados:
+
+  | ID  | Código             | Nombre                | Tipo           |
+  |-----|--------------------|-----------------------|----------------|
+  | 8   | VIFA500421MOCLLN09 | ANSELMA VILA          | Persona Física |
+  | 9   | RECJ530801HVZYNR08 | JORGE REYES           | Persona Física |
+  | 10  | 167871             | LA CAPERUSITA SA      | Persona Moral  |
+  | 11  | 250283             | LA CASA AZUL SA DE CV | Persona Moral  |
+
+
+
+
+
+IMPORTANTES 
+developNew
+
+[9:16 a.m., 20/12/2025] +57 321 2500137: matriz_2025
+
+@Alexis Madrigal
+[9:25 a.m., 20/12/2025] +57 321 2500137: git checkout AV35-EXPORT_IMPORT

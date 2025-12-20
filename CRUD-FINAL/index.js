@@ -3,7 +3,6 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const app = express();
-
 const AppDataSource = require('./data-source');
 
 // Middleware
@@ -31,9 +30,11 @@ app.use('/views', express.static(path.join(__dirname, 'views')));
 // Rutas de la API
 const authRoutes = require('./routes/auth.routes');
 const apiRoutes = require('./routes');
+const jkanimeRoutes = require('./routes/jkanime.routes');
 
 app.use('/auth', authRoutes);      // /auth/login, /auth/registro
 app.use('/api', apiRoutes);        // /api/usuarios
+app.use('/jkanime', jkanimeRoutes); // /jkanime/catalogo, /jkanime/anime/:slug, /jkanime/episodio/:slug/:numero
 
 // Redirigir raíz al login
 app.get('/', (req, res) => {

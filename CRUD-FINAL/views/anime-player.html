@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reproductor - Anime</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <!-- HLS.js para reproducir M3U8 -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    .player-container {
+      background: #000;
+      border-radius: var(--border-radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .video-wrapper {
+      position: relative;
+      padding-top: 56.25%; /* 16:9 */
+      background: #000;
+    }
+
+    .video-wrapper video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .player-controls {
+      padding: var(--spacing-lg);
+      background: var(--color-gray-900);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--spacing-md);
+    }
+
+    .player-info h2 {
+      color: white;
+      font-size: var(--font-size-lg);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .player-info p {
+      color: var(--color-gray-400);
+      font-size: var(--font-size-sm);
+    }
+
+    .player-nav {
+      display: flex;
+      gap: var(--spacing-sm);
+    }
+
+    .player-nav .btn {
+      padding: var(--spacing-sm) var(--spacing-md);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-lg);
+      color: var(--color-gray-600);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .back-btn:hover {
+      color: var(--color-primary);
+    }
+
+    .loading-video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: white;
+    }
+
+    .loading-video .spinner {
+      border-color: rgba(255,255,255,0.2);
+      border-top-color: white;
+      width: 60px;
+      height: 60px;
+      margin: 0 auto var(--spacing-md);
+    }
+
+    .error-video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: white;
+      padding: var(--spacing-xl);
+    }
+
+    .error-video h3 {
+      margin-bottom: var(--spacing-md);
+      color: var(--color-danger);
+    }
+
+    .episodios-rapidos {
+      margin-top: var(--spacing-xl);
+    }
+
+    .episodios-grid-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-sm);
+      margin-top: var(--spacing-md);
+    }
+
+    .ep-btn {
+      padding: var(--spacing-xs) var(--spacing-sm);
+      background: var(--color-gray-200);
+      border: none;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-size: var(--font-size-sm);
+      min-width: 50px;
+      transition: all 0.2s;
+    }
+
+    .ep-btn:hover {
+      background: var(--color-primary);
+      color: white;
+    }
+
+    .ep-btn.active {
+      background: var(--color-primary);
+      color: white;
+    }
+
+    .video-info {
+      margin-top: var(--spacing-lg);
+      padding: var(--spacing-md);
+      background: var(--color-gray-100);
+      border-radius: var(--border-radius-md);
+    }
+
+    .video-info code {
+      word-break: break-all;
+      font-size: var(--font-size-sm);
+      color: var(--color-gray-600);
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <div class="nav__logo">Mi App</div>
+      <ul class="nav__menu">
+        <li><a href="/views/index.html">Inicio</a></li>
+        <li><a href="/views/usuarios.html">Usuarios</a></li>
+        <li><a href="/views/anime.html" style="color: var(--color-primary);">Anime</a></li>
+        <li>
+          <span id="usuario-nav" style="color: var(--color-gray-500); margin-right: var(--spacing-sm);"></span>
+          <button id="btn-logout" class="btn btn--outline">Salir</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="container">
+      <a id="back-link" href="/views/anime.html" class="back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Volver a episodios
+      </a>
+
+      <div class="player-container">
+        <div class="video-wrapper">
+          <video id="video-player" controls playsinline></video>
+          <div id="loading-video" class="loading-video">
+            <div class="spinner"></div>
+            <p>Cargando video...</p>
+          </div>
+          <div id="error-video" class="error-video hidden">
+            <h3>Error al cargar el video</h3>
+            <p id="error-message"></p>
+            <button onclick="cargarEpisodio()" class="btn btn--primary mt-2">Reintentar</button>
+          </div>
+        </div>
+
+        <div class="player-controls">
+          <div class="player-info">
+            <h2 id="anime-titulo">Cargando...</h2>
+            <p id="episodio-numero">Episodio -</p>
+          </div>
+          <div class="player-nav">
+            <button id="btn-anterior" class="btn btn--secondary" disabled>
+              ← Anterior
+            </button>
+            <button id="btn-siguiente" class="btn btn--primary" disabled>
+              Siguiente →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card episodios-rapidos">
+        <h3>Episodios</h3>
+        <div id="episodios-mini" class="episodios-grid-mini">
+          <!-- Se llena con JS -->
+        </div>
+      </div>
+
+      <div id="video-info-section" class="video-info hidden">
+        <strong>URL M3U8:</strong><br>
+        <code id="m3u8-url"></code>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2024 Mi App - Proyecto de Pruebas Node.js</p>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const API_URL = 'http://localhost:1234';
+    let hls = null;
+    let episodiosDisponibles = [];
+
+    // Verificar autenticación
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/views/login.html';
+    }
+
+    // Mostrar usuario en nav
+    const usuarioStr = localStorage.getItem('usuario');
+    if (usuarioStr) {
+      const usuario = JSON.parse(usuarioStr);
+      document.getElementById('usuario-nav').textContent = usuario.nombre || '';
+    }
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/views/login.html';
+    });
+
+    // Toast
+    function showToast(message, type = 'error') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast--${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Obtener parámetros de la URL
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('slug');
+    const episodio = parseInt(params.get('ep')) || 1;
+
+    if (!slug) {
+      window.location.href = '/views/anime.html';
+    }
+
+    // Actualizar link de volver
+    document.getElementById('back-link').href = `/views/anime-episodios.html?slug=${slug}`;
+
+    // Cargar información del anime para obtener lista de episodios
+    async function cargarInfoAnime() {
+      try {
+        const response = await fetch(`${API_URL}/jkanime/anime/${slug}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!response.ok) throw new Error('Error al cargar anime');
+
+        const anime = await response.json();
+        episodiosDisponibles = anime.episodios;
+
+        document.getElementById('anime-titulo').textContent = anime.titulo;
+        document.title = `${anime.titulo} - Ep. ${episodio}`;
+
+        // Renderizar mini lista de episodios
+        renderEpisodiosMini();
+
+        // Configurar navegación
+        configurarNavegacion();
+
+      } catch (error) {
+        console.error('Error al cargar info:', error);
+      }
+    }
+
+    // Renderizar lista mini de episodios
+    function renderEpisodiosMini() {
+      const container = document.getElementById('episodios-mini');
+      container.innerHTML = episodiosDisponibles.map(ep => `
+        <button class="ep-btn ${ep === episodio ? 'active' : ''}"
+                onclick="cambiarEpisodio(${ep})">
+          ${ep}
+        </button>
+      `).join('');
+    }
+
+    // Configurar botones de navegación
+    function configurarNavegacion() {
+      const btnAnterior = document.getElementById('btn-anterior');
+      const btnSiguiente = document.getElementById('btn-siguiente');
+
+      const indexActual = episodiosDisponibles.indexOf(episodio);
+
+      if (indexActual > 0) {
+        btnAnterior.disabled = false;
+        btnAnterior.onclick = () => cambiarEpisodio(episodiosDisponibles[indexActual - 1]);
+      }
+
+      if (indexActual < episodiosDisponibles.length - 1) {
+        btnSiguiente.disabled = false;
+        btnSiguiente.onclick = () => cambiarEpisodio(episodiosDisponibles[indexActual + 1]);
+      }
+    }
+
+    // Cambiar episodio
+    function cambiarEpisodio(nuevoEp) {
+      window.location.href = `/views/anime-player.html?slug=${slug}&ep=${nuevoEp}`;
+    }
+
+    // Cargar y reproducir episodio
+    async function cargarEpisodio() {
+      const video = document.getElementById('video-player');
+      const loadingEl = document.getElementById('loading-video');
+      const errorEl = document.getElementById('error-video');
+      const errorMsg = document.getElementById('error-message');
+
+      loadingEl.classList.remove('hidden');
+      errorEl.classList.add('hidden');
+
+      document.getElementById('episodio-numero').textContent = `Episodio ${episodio}`;
+
+      try {
+        const response = await fetch(`${API_URL}/jkanime/episodio/${slug}/${episodio}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Error al obtener el video');
+        }
+
+        const data = await response.json();
+        const m3u8Url = data.m3u8;
+
+        // Mostrar URL M3U8 (para debug/descarga)
+        document.getElementById('m3u8-url').textContent = m3u8Url;
+        document.getElementById('video-info-section').classList.remove('hidden');
+
+        // Reproducir con HLS.js
+        if (Hls.isSupported()) {
+          if (hls) {
+            hls.destroy();
+          }
+
+          hls = new Hls({
+            xhrSetup: function(xhr, url) {
+              // Configurar headers si es necesario
+            }
+          });
+
+          hls.loadSource(m3u8Url);
+          hls.attachMedia(video);
+
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            loadingEl.classList.add('hidden');
+            video.play().catch(() => {
+              // Autoplay bloqueado, el usuario debe hacer clic
+              showToast('Haz clic en el video para reproducir', 'warning');
+            });
+          });
+
+          hls.on(Hls.Events.ERROR, (event, data) => {
+            if (data.fatal) {
+              console.error('Error HLS:', data);
+              loadingEl.classList.add('hidden');
+              errorEl.classList.remove('hidden');
+              errorMsg.textContent = 'Error al cargar el stream de video';
+            }
+          });
+
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          // Safari nativo
+          video.src = m3u8Url;
+          video.addEventListener('loadedmetadata', () => {
+            loadingEl.classList.add('hidden');
+            video.play();
+          });
+        } else {
+          throw new Error('Tu navegador no soporta reproducción HLS');
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        loadingEl.classList.add('hidden');
+        errorEl.classList.remove('hidden');
+        errorMsg.textContent = error.message;
+      }
+    }
+
+    // Atajos de teclado
+    document.addEventListener('keydown', (e) => {
+      const video = document.getElementById('video-player');
+
+      switch(e.key) {
+        case ' ':
+          e.preventDefault();
+          video.paused ? video.play() : video.pause();
+          break;
+        case 'ArrowLeft':
+          video.currentTime -= 10;
+          break;
+        case 'ArrowRight':
+          video.currentTime += 10;
+          break;
+        case 'ArrowUp':
+          video.volume = Math.min(1, video.volume + 0.1);
+          break;
+        case 'ArrowDown':
+          video.volume = Math.max(0, video.volume - 0.1);
+          break;
+        case 'f':
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          } else {
+            video.requestFullscreen();
+          }
+          break;
+      }
+    });
+
+    // Iniciar
+    cargarInfoAnime();
+    cargarEpisodio();
+  </script>
+</body>
+</html>
